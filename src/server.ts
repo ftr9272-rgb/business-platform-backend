@@ -29,9 +29,11 @@ app.use(limiter);
 
 // CORS configuration
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
-  credentials: true,
-  optionsSuccessStatus: 200
+  origin: '*', // السماح لجميع المصادر
+  credentials: false,
+  optionsSuccessStatus: 200,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'Origin', 'X-Requested-With', 'Accept']
 }));
 
 // Body parsing middleware
@@ -59,7 +61,7 @@ app.get('/health', (req, res) => {
 });
 
 // Basic API routes
-app.get('/api/v1/test', (req, res) => {
+app.get('/api/test', (req, res) => {
   res.json({
     success: true,
     message: 'Backend API is working!',
@@ -68,7 +70,7 @@ app.get('/api/v1/test', (req, res) => {
 });
 
 // Mock authentication endpoints
-app.post('/api/v1/auth/register', (req, res) => {
+app.post('/api/auth/register', (req, res) => {
   const { name, email, password, role } = req.body;
   
   if (!name || !email || !password) {
@@ -95,7 +97,7 @@ app.post('/api/v1/auth/register', (req, res) => {
   });
 });
 
-app.post('/api/v1/auth/login', (req, res) => {
+app.post('/api/auth/login', (req, res) => {
   const { email, password } = req.body;
   
   if (!email || !password) {
@@ -124,7 +126,7 @@ app.post('/api/v1/auth/login', (req, res) => {
 });
 
 // Mock products endpoints
-app.get('/api/v1/products', (req, res) => {
+app.get('/api/products', (req, res) => {
   const mockProducts = [
     {
       id: 'prod-1',
@@ -169,7 +171,7 @@ app.get('/api/v1/products', (req, res) => {
   });
 });
 
-app.post('/api/v1/products', (req, res) => {
+app.post('/api/products', (req, res) => {
   const productData = req.body;
   
   if (!productData.name || !productData.description || !productData.price) {
@@ -194,7 +196,7 @@ app.post('/api/v1/products', (req, res) => {
 });
 
 // Mock shipping endpoints
-app.get('/api/v1/shipping', (req, res) => {
+app.get('/api/shipments', (req, res) => {
   const mockShipping = [
     {
       id: 'ship-1',
@@ -234,7 +236,7 @@ app.get('/api/v1/shipping', (req, res) => {
   });
 });
 
-app.post('/api/v1/shipping', (req, res) => {
+app.post('/api/shipments', (req, res) => {
   const shippingData = req.body;
   
   const newShipping = {
@@ -274,10 +276,10 @@ app.get('/', (req, res) => {
     status: 'Running',
     endpoints: {
       health: '/health',
-      auth: '/api/v1/auth/*',
-      products: '/api/v1/products',
-      shipping: '/api/v1/shipping',
-      test: '/api/v1/test'
+      auth: '/api/auth/*',
+      products: '/api/products',
+      shipping: '/api/shipments',
+      test: '/api/test'
     }
   });
 });
