@@ -2,18 +2,19 @@
   "version": 2,
   "builds": [
     {
-      "src": "src/app.ts",
+      "src": "src/production.ts",
       "use": "@vercel/node"
     }
   ],
   "routes": [
     {
       "src": "/(.*)",
-      "dest": "src/app.ts"
+      "dest": "src/production.ts"
     }
   ],
   "env": {
-    "NODE_ENV": "production"
+    "NODE_ENV": "production",
+    "JWT_SECRET": "business-platform-jwt-secret-key-2025-production"
   }
 }
 
