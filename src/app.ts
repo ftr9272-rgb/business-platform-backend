@@ -6,6 +6,8 @@ import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 
 // Load environment variables
 dotenv.config();
@@ -304,20 +306,31 @@ app.post('/api/auth/register', async (req, res) => {
       });
     }
 
+    // Hash password
+    const hashedPassword = await bcrypt.hash(password, 10);
+
     // Create user
     const user = new User({
       name,
       email,
-      password, // In production, hash this
+      password: hashedPassword,
       role: role || 'merchant',
       phone
     });
 
     await user.save();
 
+    // Generate JWT token
+    const JWT_SECRET = process.env.JWT_SECRET || 'business-platform-secret-2025';
+    const token = jwt.sign(
+      { id: user._id, email: user.email, role: user.role },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+
     res.status(201).json({
       success: true,
-      token: 'jwt-token-' + Date.now(),
+      token,
       data: {
         user: {
           id: user._id,
@@ -351,7 +364,16 @@ app.post('/api/auth/login', async (req, res) => {
 
     // Find user
     const user = await User.findOne({ email });
-    if (!user || user.password !== password) { // In production, compare hashed passwords
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        error: 'Invalid credentials'
+      });
+    }
+
+    // Compare passwords
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+    if (!isPasswordValid) {
       return res.status(401).json({
         success: false,
         error: 'Invalid credentials'
@@ -362,9 +384,17 @@ app.post('/api/auth/login', async (req, res) => {
     user.lastLogin = new Date();
     await user.save();
 
+    // Generate JWT token
+    const JWT_SECRET = process.env.JWT_SECRET || 'business-platform-secret-2025';
+    const token = jwt.sign(
+      { id: user._id, email: user.email, role: user.role },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+
     res.json({
       success: true,
-      token: 'jwt-token-' + Date.now(),
+      token,
       data: {
         user: {
           id: user._id,

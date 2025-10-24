@@ -11,6 +11,8 @@ const compression_1 = __importDefault(require("compression"));
 const express_rate_limit_1 = __importDefault(require("express-rate-limit"));
 const dotenv_1 = __importDefault(require("dotenv"));
 const mongoose_1 = __importDefault(require("mongoose"));
+const bcryptjs_1 = __importDefault(require("bcryptjs"));
+const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 dotenv_1.default.config();
 const app = (0, express_1.default)();
 const PORT = process.env.PORT || 5000;
@@ -260,17 +262,20 @@ app.post('/api/auth/register', async (req, res) => {
                 error: 'User already exists with this email'
             });
         }
+        const hashedPassword = await bcryptjs_1.default.hash(password, 10);
         const user = new User({
             name,
             email,
-            password,
+            password: hashedPassword,
             role: role || 'merchant',
             phone
         });
         await user.save();
+        const JWT_SECRET = process.env.JWT_SECRET || 'business-platform-secret-2025';
+        const token = jsonwebtoken_1.default.sign({ id: user._id, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
         res.status(201).json({
             success: true,
-            token: 'jwt-token-' + Date.now(),
+            token,
             data: {
                 user: {
                     id: user._id,
@@ -301,7 +306,14 @@ app.post('/api/auth/login', async (req, res) => {
             });
         }
         const user = await User.findOne({ email });
-        if (!user || user.password !== password) {
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                error: 'Invalid credentials'
+            });
+        }
+        const isPasswordValid = await bcryptjs_1.default.compare(password, user.password);
+        if (!isPasswordValid) {
             return res.status(401).json({
                 success: false,
                 error: 'Invalid credentials'
@@ -309,9 +321,11 @@ app.post('/api/auth/login', async (req, res) => {
         }
         user.lastLogin = new Date();
         await user.save();
+        const JWT_SECRET = process.env.JWT_SECRET || 'business-platform-secret-2025';
+        const token = jsonwebtoken_1.default.sign({ id: user._id, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
         res.json({
             success: true,
-            token: 'jwt-token-' + Date.now(),
+            token,
             data: {
                 user: {
                     id: user._id,
